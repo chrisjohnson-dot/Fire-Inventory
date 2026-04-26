@@ -1,0 +1,77 @@
+// Fire Dept Inventory schema
+// SQLite for dev — to switch to Postgres for production:
+//   1. Change provider to "postgresql"
+//   2. Set DATABASE_URL to a Postgres connection string
+//   3. Run `npx prisma migrate dev`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         String        @default("member") // "admin" | "member"
+  active       Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+}
+
+model Category {
+  id    String @id @default(cuid())
+  name  String @unique
+  items Item[]
+}
+
+model Location {
+  id    String  @id @default(cuid())
+  name  String  @unique
+  notes String?
+  items Item[]
+}
+
+model Item {
+  id           String        @id @default(cuid())
+  sku          String        @unique
+  name         String
+  description  String?
+  unit         String        @default("each")
+  quantity     Int           @default(0)
+  minQuantity  Int           @default(0)
+  expiryDate   DateTime?
+  categoryId   String?
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  locationId   String?
+  location     Location?     @relation(fields: [locationId], references: [id])
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  transactions Transaction[]
+
+  @@index([locationId])
+  @@index([categoryId])
+  @@index([expiryDate])
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  itemId    String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String   // "add" | "remove" | "adjust"
+  quantity  Int
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([itemId])
+  @@index([userId])
+  @@index([createdAt])
+}
